@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -89,8 +88,7 @@ fi
 ) >"$TEST_ROOT/server.log" 2>&1 &
 SERVER_PID=$!
 
-# An unknown command runs initialization and cleanup without querying
-# memcached or rendering the live statistics page.
+# This command reaches the default initialization branch.
 STATS_URL="$BASE_URL/stats.php?request_command=regression_test"
 
 READY=false
@@ -146,32 +144,44 @@ php -r '
     || fail "configuration accepted an external path"
 pass "configuration saves the fixed temporary directory"
 
-# Verify cleanup still works within the application directory.
+# Verify cleanup preserves fresh dumps, unrelated files and symlinks.
+TEST_HASH=$(php -r 'echo md5("Default");')
+OLD_NAME="live_stats.1$TEST_HASH"
+FRESH_NAME="live_stats.2$TEST_HASH"
+LINK_NAME="live_stats.3$TEST_HASH"
+
 touch "$APP_DIR/Temp/keep.txt"
-touch "$APP_DIR/Temp/live_stats.123456789abcdef0123456789abcdef01234567"
-touch "$APP_DIR/Temp/live_stats.fresh"
+touch "$APP_DIR/Temp/live_stats.unrelated"
+touch "$APP_DIR/Temp/$OLD_NAME"
+touch "$APP_DIR/Temp/$FRESH_NAME"
+
 touch -d '2 days ago' \
     "$APP_DIR/Temp/keep.txt" \
-    "$APP_DIR/Temp/live_stats.123456789abcdef0123456789abcdef01234567"
+    "$APP_DIR/Temp/live_stats.unrelated" \
+    "$APP_DIR/Temp/$OLD_NAME"
 
 ln -s "$TEST_ROOT/external/live_stats.external" \
-    "$APP_DIR/Temp/live_stats.link"
+    "$APP_DIR/Temp/$LINK_NAME"
 
 curl -fsS -D "$TEST_ROOT/headers.txt" "$STATS_URL" -o /dev/null
 
 [ -f "$APP_DIR/Temp/keep.txt" ] || fail "unrelated file deleted"
 pass "unrelated old file preserved"
 
-[ -f "$APP_DIR/Temp/live_stats.fresh" ] || fail "fresh dump deleted"
-pass "nonmatching file preserved"
+[ -f "$APP_DIR/Temp/live_stats.unrelated" ] \
+    || fail "nonmatching file deleted"
+pass "nonmatching old file preserved"
 
-[ ! -e "$APP_DIR/Temp/live_stats.123456789abcdef0123456789abcdef01234567" ] || fail "expired dump remains"
+[ -f "$APP_DIR/Temp/$FRESH_NAME" ] || fail "fresh dump deleted"
+pass "fresh dump with a valid filename preserved"
+
+[ ! -e "$APP_DIR/Temp/$OLD_NAME" ] || fail "expired dump remains"
 pass "expired dump removed"
 
-[ -L "$APP_DIR/Temp/live_stats.link" ] \
+[ -L "$APP_DIR/Temp/$LINK_NAME" ] \
     && [ -f "$TEST_ROOT/external/live_stats.external" ] \
     || fail "symlink or external target removed"
-pass "symlink and external target preserved"
+pass "symlink with a valid filename and its target preserved"
 
 COOKIE_NAME=$(sed -n \
     's/^Set-Cookie: \(live_stats_id[^=]*\)=.*/\1/p' \
