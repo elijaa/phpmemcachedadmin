@@ -57,10 +57,10 @@ if(basename($_SERVER['PHP_SELF']) == 'configure.php')
 } ?>
     </div>
 <?php
-if (is_writable($_ini->get('file_path')) === false) {
+if (is_writable(dirname(dirname(__FILE__)) . '/Temp') === false) {
 ?>
     <div class="header corner full-size padding" style="margin-top:10px;">
-        Warning : Temporary directory '<em><?php echo $_ini->get('file_path') ?></em>' is not writable, please fix this error and try again.
+        Warning : Temporary directory '<em>Temp/</em>' is not writable, please fix this error and try again.
     </div>
 <?php
 }

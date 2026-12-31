@@ -33,7 +33,7 @@ switch ($request) {
     case 'unlock' :
         # chmod 0755
         chmod(Library_Configuration_Loader::path(), 0755);
-        chmod($_ini->get('file_path'), 0755);
+        chmod(dirname(__FILE__) . '/Temp', 0755);
         break;
 
     # Live stats configuration save
@@ -43,7 +43,7 @@ switch ($request) {
         $_ini->set('memory_alert', $_POST['memory_alert']);
         $_ini->set('hit_rate_alert', $_POST['hit_rate_alert']);
         $_ini->set('eviction_alert', $_POST['eviction_alert']);
-        $_ini->set('file_path', $_POST['file_path']);
+        $_ini->set('file_path', 'Temp/');
 
         # Writing configuration file
         $write = Library_Configuration_Loader::singleton()->write();
