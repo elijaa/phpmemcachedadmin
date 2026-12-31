@@ -30,6 +30,7 @@ class Library_Data_Analysis
         'time',
         'uptime',
         'version',
+        'slab_reassign_last_busy_status',
     );
 
     /**
